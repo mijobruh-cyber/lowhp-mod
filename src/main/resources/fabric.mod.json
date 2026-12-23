@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lowhp",
+  "version": "${version}",
+  "name": "Low HP Leave + Auto Right Click",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.lowhp.LowHpClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
