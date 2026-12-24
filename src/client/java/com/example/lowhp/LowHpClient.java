@@ -6,18 +6,21 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class LowHpClient implements ClientModInitializer {
-    // 1 heart = 2 health, so 4 hearts = 8
     private static final float LEAVE_BELOW = 8.0f;
 
     private KeyMapping toggleKey;
     private boolean autoClick = false;
     private boolean oldPauseOnLostFocus = true;
-    // Stops you being kicked again and again after rejoining on low health
     private boolean alreadyLeft = false;
 
     @Override
@@ -46,7 +49,6 @@ public class LowHpClient implements ClientModInitializer {
 
         float health = player.getHealth();
 
-        // Re-arm only once you've healed, and not in the first 5 seconds after joining
         if (health >= LEAVE_BELOW && player.tickCount > 100) {
             alreadyLeft = false;
         }
@@ -59,9 +61,35 @@ public class LowHpClient implements ClientModInitializer {
             return;
         }
 
-        // Only press if not already down, so it also works with "Use: Toggle"
-        if (autoClick && !client.options.keyUse.isDown()) {
+        if (!autoClick) return;
+
+        if (client.screen instanceof PauseScreen) {
+            // Click every 4 ticks, the same speed as holding the button
+            if (!client.isPaused() && !player.isUsingItem() && player.tickCount % 4 == 0) {
+                useOnce(client, player);
+            }
+        } else if (!client.options.keyUse.isDown()) {
             client.options.keyUse.setDown(true);
+        }
+    }
+
+    private void useOnce(Minecraft client, LocalPlayer player) {
+        HitResult hit = client.hitResult;
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (hit instanceof EntityHitResult entity
+                    && client.gameMode.interact(player, entity.getEntity(), hand).consumesAction()) {
+                player.swing(hand);
+                return;
+            }
+            if (hit instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
+                    && client.gameMode.useItemOn(player, hand, block).consumesAction()) {
+                player.swing(hand);
+                return;
+            }
+            if (!player.getItemInHand(hand).isEmpty()
+                    && client.gameMode.useItem(player, hand).consumesAction()) {
+                return;
+            }
         }
     }
 
@@ -76,7 +104,7 @@ public class LowHpClient implements ClientModInitializer {
             client.options.pauseOnLostFocus = oldPauseOnLostFocus;
             KeyMapping use = client.options.keyUse;
             if (client.options.toggleUse().get()) {
-                if (use.isDown()) use.setDown(true); // flips it back off
+                if (use.isDown()) use.setDown(true);
             } else {
                 use.setDown(false);
             }
