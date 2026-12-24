@@ -65,7 +65,7 @@ public class LowHpClient implements ClientModInitializer {
         if (!autoClick) return;
 
         if (client.screen instanceof PauseScreen) {
-            // Click every 4 ticks, the same speed as holding the button
+            // Right click every 4 ticks, the same speed as holding the button
             if (!client.isPaused() && !player.isUsingItem() && player.tickCount % 4 == 0) {
                 useOnce(client, player);
             }
@@ -74,23 +74,21 @@ public class LowHpClient implements ClientModInitializer {
         }
     }
 
+    // Right click only. Nothing here attacks, swings or breaks blocks
     private void useOnce(Minecraft client, LocalPlayer player) {
         HitResult hit = client.hitResult;
         for (InteractionHand hand : InteractionHand.values()) {
             // Armour stands need this kind of click
             if (hit instanceof EntityHitResult entity
                     && client.gameMode.interactAt(player, entity.getEntity(), entity, hand).consumesAction()) {
-                player.swing(hand);
                 return;
             }
             if (hit instanceof EntityHitResult entity
                     && client.gameMode.interact(player, entity.getEntity(), hand).consumesAction()) {
-                player.swing(hand);
                 return;
             }
             if (hit instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
                     && client.gameMode.useItemOn(player, hand, block).consumesAction()) {
-                player.swing(hand);
                 return;
             }
             if (!player.getItemInHand(hand).isEmpty()
