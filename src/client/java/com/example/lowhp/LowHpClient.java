@@ -76,6 +76,11 @@ public class LowHpClient implements ClientModInitializer {
     private void useOnce(Minecraft client, LocalPlayer player) {
         HitResult hit = client.hitResult;
         for (InteractionHand hand : InteractionHand.values()) {
+                        if (hit instanceof EntityHitResult entity
+                    && client.gameMode.interactAt(player, entity.getEntity(), entity, hand).consumesAction()) {
+                player.swing(hand);
+                return;
+            }
             if (hit instanceof EntityHitResult entity
                     && client.gameMode.interact(player, entity.getEntity(), hand).consumesAction()) {
                 player.swing(hand);
