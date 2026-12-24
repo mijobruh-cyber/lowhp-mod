@@ -16,6 +16,7 @@ import net.minecraft.world.phys.HitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class LowHpClient implements ClientModInitializer {
+    // 1 heart = 2 health, so 4 hearts = 8
     private static final float LEAVE_BELOW = 8.0f;
 
     private KeyMapping toggleKey;
@@ -76,7 +77,8 @@ public class LowHpClient implements ClientModInitializer {
     private void useOnce(Minecraft client, LocalPlayer player) {
         HitResult hit = client.hitResult;
         for (InteractionHand hand : InteractionHand.values()) {
-                        if (hit instanceof EntityHitResult entity
+            // Armour stands need this kind of click
+            if (hit instanceof EntityHitResult entity
                     && client.gameMode.interactAt(player, entity.getEntity(), entity, hand).consumesAction()) {
                 player.swing(hand);
                 return;
@@ -109,7 +111,7 @@ public class LowHpClient implements ClientModInitializer {
             client.options.pauseOnLostFocus = oldPauseOnLostFocus;
             KeyMapping use = client.options.keyUse;
             if (client.options.toggleUse().get()) {
-                if (use.isDown()) use.setDown(true);
+                if (use.isDown()) use.setDown(true); // flips it back off
             } else {
                 use.setDown(false);
             }
